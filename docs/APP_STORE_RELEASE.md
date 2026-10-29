@@ -57,3 +57,18 @@ Evidence lives in ignored `release/season-masil-ios-appstore-20261029/` and `/tm
 - Owner cannot currently inspect the physical phone. Preserve that unverified status; do not infer a physical-device pass from simulator evidence.
 
 The separate public-toilet app remains paused at 1.0 (2), ready-for-review draft, awaiting owner physical iPhone permission/visual check. Do not submit that app as part of this work.
+
+
+## 2026-10-30 resumption
+
+- Owner confirmed Mac unlock and App Store Connect login. Guard readback: unlocked current console user, account stores agree (1/1).
+- Existing season tab was stale at login; retained it and opened a fresh release-owned tab. Actual authenticated version UI loaded successfully. No account reset or browser restart.
+- Version re-entry confirmed contact fields present, review notes 221 characters, support URL 63 characters, login not required, automatic post-approval release remains selected.
+- App info re-entry: exact name/subtitle, LIFESTYLE/TRAVEL, third-party rights and global 9+ preserved (Korea displays its local all-ages classification).
+- Pricing re-entry: Korea KRW 0.00. Mac and Vision Pro checkboxes both off. Availability detail: 1 region, Korea available after release.
+- Latest real iPad release screenshot uploaded to required 13-inch slot, scaling acknowledged; count 1 read back. Original file/proof retained privately.
+- Unlocked-environment iOS 18 browser-return check: `/tmp/season-ios-unlocked-oct30.xcresult`, 1 test executed / 1 failed, native Done remained visible. Comparison on iOS 26 opened the official page, but the first test failed because the browser now labels its close control `닫기` (X) instead of `완료`; hierarchy and screenshot verified. Test selector updated to include the observed new Close labels; rerun `/tmp/season-ios-runtime26-close-oct30.xcresult` failed (native close stayed present). No distribution archive/upload or review submission yet.
+
+The iOS 26 label-corrected run `season-ios-runtime26-close-oct30.xcresult` still failed its dismissal assertion. A final automation diagnostic addresses the observed native Safari view-service process directly (`season-ios-browser-service-oct30.xcresult`). Do not describe any of these failed runs as acceptance passed. Distribution export/upload may prepare a TestFlight-reviewable candidate, but final Submit for Review remains blocked on functional verification; simulator failure is not silently waived.
+
+Native Safari-service direct-target diagnostic also failed (1 executed, 1 failure); removed that unsuccessful process-target workaround from the test, retaining the label-aware original-app query and all failed evidence. No app/dependency source changes were made during these Oct 30 diagnostics. Started guarded App scheme Release archive solely to prepare a reviewable TestFlight candidate; final review remains blocked.

@@ -72,9 +72,11 @@ final class SeasonStoreUITests: XCTestCase {
         let detail = app.links["상세 정보 보기"].firstMatch
         reveal(detail)
         detail.tap()
-        XCTAssertTrue(app.buttons["완료"].waitForExistence(timeout: 20) || app.buttons["Done"].exists, "Official event details should open in the native in-app browser")
+        // iOS 26 replaces Safari's Done text with an accessible Close button.
+        let closePredicate = NSPredicate(format: "label IN %@", ["닫기", "Close", "완료", "Done"])
+        let close = app.buttons.matching(closePredicate).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 20), "Official event details should open in the native in-app browser")
         shot("season-official-detail")
-        let close = app.buttons["완료"].exists ? app.buttons["완료"] : app.buttons["Done"]
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 10), "Native browser Done must dismiss the browser")
         XCTAssertTrue(app.buttons["저장 해제"].firstMatch.waitForExistence(timeout: 10), "Closing official details must return to the saved results")
