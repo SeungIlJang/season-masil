@@ -13,17 +13,19 @@ const regionFromAddress = (address) => {
 }
 
 export const locateAdministrativeArea = async ({ requestPermission = true } = {}) => {
-  if (!isAndroidApp) {
-    throw new Error('현재 위치 자동 설정은 Android 앱에서 사용할 수 있습니다.')
+  const isIosApp = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios'
+  if (!isAndroidApp && !isIosApp) {
+    throw new Error('현재 위치 자동 설정은 앱에서 사용할 수 있습니다.')
   }
 
+  const permissionName = isAndroidApp ? 'coarseLocation' : 'location'
   let permission = await Geolocation.checkPermissions()
-  if (permission.coarseLocation === 'prompt' || permission.coarseLocation === 'prompt-with-rationale') {
+  if (permission[permissionName] === 'prompt' || permission[permissionName] === 'prompt-with-rationale') {
     if (!requestPermission) return null
-    permission = await Geolocation.requestPermissions({ permissions: ['coarseLocation'] })
+    permission = await Geolocation.requestPermissions({ permissions: [permissionName] })
   }
 
-  if (permission.coarseLocation !== 'granted') {
+  if (permission[permissionName] !== 'granted') {
     if (!requestPermission) return null
     throw new Error('현재 위치를 사용하려면 위치 권한을 허용해 주세요.')
   }
@@ -33,10 +35,15 @@ export const locateAdministrativeArea = async ({ requestPermission = true } = {}
     maximumAge: 5 * 60 * 1000,
     timeout: 12_000,
   })
-  const address = await NativeGeocoder.reverseGeocode({
-    latitude: position.coords.latitude,
-    longitude: position.coords.longitude,
-  })
+  const coordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude }
+  let address
+  if (isIosApp) {
+    const { NativeGeocoder: IosGeocoder } = await import('@capgo/nativegeocoder')
+    const result = await IosGeocoder.reverseGeocode({ ...coordinates, useLocale: true, defaultLocale: 'ko_KR', maxResults: 1 })
+    address = result.addresses?.[0] || {}
+  } else {
+    address = await NativeGeocoder.reverseGeocode(coordinates)
+  }
 
   const region = regionFromAddress(address)
   const district = canonicalDistrictFor(region, Object.values(address).filter(Boolean).join(' '))

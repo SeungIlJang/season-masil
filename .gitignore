@@ -32,3 +32,9 @@ android/*.keystore
 # Release binaries
 store-assets/*.aab
 store-assets/*.apk
+
+# Private App Store release artifacts
+release/
+ios/App/App/public/
+ios/App/Pods/
+ios/DerivedData/
