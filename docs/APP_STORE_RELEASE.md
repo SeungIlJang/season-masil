@@ -1,0 +1,59 @@
+# iOS App Store release — 2026-10-29
+
+## Isolated candidate
+
+- Branch: `release/ios-appstore-20261029`, based on `608f3b8`.
+- App Store name: 모두의 시즌마실; app ID `6828312504`.
+- Bundle ID `com.seasonmasil.app`; team `QNURT5NDS4`; intended version 1.0 (1).
+- Xcode 26.3; Capacitor iOS 8.5.1 / SPM; project `ios/App/App.xcodeproj`, scheme `App`.
+- No Android, production worker, or OTA deployment is part of this release branch.
+
+## Build and signing
+
+Use `npm run build:native`, then `npx cap sync ios`. Do not use `npm run build`: it also generates Android OTA artifacts.
+The ignored `.env.production.local` sets the existing public API endpoint only. Do not copy API credentials into web build variables.
+Use `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for native commands.
+All provisioning/archive/export/upload commands must run through `scripts/ios-store-preflight.py -- <command>` while the owner console is unlocked. Never reset Xcode accounts/keychain or bypass the guard.
+At 19:18 the guard detected a locked Mac; no signed archive, IPA or App Store upload exists.
+
+## iOS-only behavior
+
+- Only Browser, Geolocation and NativeGeocoder are included. No AdMob or Android updater binary; updater entry point is Android-only.
+- Apple reverse-geocoding selects a local administrative-area filter; denial/errors retain manual filters. Automatic region selection still needs a successful end-to-end verification.
+- Local favorites remain on-device. No account or public submissions in this iOS candidate.
+- Safe-area padding, readable inputs, release branding, native browser policy/source links.
+- Browser is pinned to official 8.0.5; this upgrade alone did NOT fix the browser-return acceptance failure.
+- SceneDelegate preserves a Main storyboard window when present instead of constructing a second bridge. This did NOT resolve the observed browser-return failure; do not attribute a verified fix to it.
+- Unmodified nativegeocoder source URL and full MPL 2.0 license are bundled in ThirdPartyNotices.txt.
+
+## Store configuration already saved
+
+- Description, keywords, support URL, review contact and notes entered; re-entry readback remains required for all version fields.
+- Lifestyle / Travel, subtitle and third-party content rights entered; 9+ age rating accounts for public yoga/meditation content.
+- Privacy published: precise location, app functionality, not identity-linked, no tracking. Re-entry verified at 16:36.
+- Free price, Korea-only availability saved; Korea-only detail readback verified. Mac/Vision distribution disabled; reopen to verify checkbox persistence.
+- iPhone screenshot count 1 verified. iPad screenshot is NOT uploaded. A new 2064×2752, no-alpha release home capture without the beta label was visually checked and retained at `release/season-masil-ios-appstore-20261029/screenshots/ipad/season-home.png`; its checksum/provenance is in `ipad-release-proof.json`.
+- At 19:20 the existing ASC tab had redirected to login. Owner re-login is required before further store mutations/readback.
+- No binary selected, no Add for Review validation, no final review submission.
+
+Public policy/support pages were added without changing existing app policies, in privacy repository commit `598403d0ccf540c7db4a4e63b6116b5a4498a6be`:
+
+- https://seungiljang.github.io/privacy/season-masil.html
+- https://seungiljang.github.io/privacy/season-masil-support.html
+
+Both canonical URLs returned HTTP 200 after successful Pages deployment.
+
+## QA evidence and remaining gates
+
+Use shared scheme `SeasonStoreQA`; only simulator builds may use `CODE_SIGNING_ALLOWED=NO`.
+Evidence lives in ignored `release/season-masil-ios-appstore-20261029/` and `/tmp/season-ios-*.xcresult`.
+
+- iPhone filter/search/scroll screenshot test passed in `season-ios-screens-iphone-oct29.xcresult`.
+- iPad filter/search screenshot test passed in `season-ios-screens-ipad-oct29.xcresult` (old beta-labelled screenshot, replace).
+- Latest full run `season-ios-final-acceptance-oct29.xcresult`: 1 of 2 tests passed; saved-count process persistence and browser opening observed, but official page Done did not return to saved results. Do not report the suite as passed.
+- Earlier failed fixtures and browser close attempts are retained, not silently overwritten.
+- `season-ios-single-window-oct29.xcresult`: 1 test failed, browser still visible. Latest iPad release filter/search/capture `season-ios-ipad-release-oct29.xcresult`: 1 test passed, 0 failures. Fresh iPhone simulator restart + standard native Done tap (explicit dismissal assertion) in `season-ios-browser-fresh-oct29.xcresult`: 1 test failed because native Done remained visible. Not a passed return gate; retain this result and validate again only after a concrete fix or environment change such as owner unlocking. Native presentation log is retained as `season-browser-native-log-oct29.txt`.
+- Pending: browser return, automatic region selection, current iPad capture, metadata re-entry, guarded distribution archive/export/verification/upload, Apple processing, build selection and server-side readiness validation.
+- Owner cannot currently inspect the physical phone. Preserve that unverified status; do not infer a physical-device pass from simulator evidence.
+
+The separate public-toilet app remains paused at 1.0 (2), ready-for-review draft, awaiting owner physical iPhone permission/visual check. Do not submit that app as part of this work.

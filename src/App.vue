@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { Capacitor } from '@capacitor/core'
 import EventCard from './components/EventCard.vue'
 import { sampleEvents } from './data/sampleEvents'
 import { canonicalDistrictFor, DISTRICTS_BY_REGION } from './data/regions'
@@ -7,6 +8,15 @@ import { fetchEvents } from './services/apiConfig'
 import { initializeAds, showAdPrivacyOptions } from './services/adMob'
 import { locateAdministrativeArea } from './services/currentLocation'
 import { openEventDetail } from './services/externalLinks'
+
+const isIosApp = Capacitor.getPlatform() === 'ios'
+const privacyUrl = isIosApp ? 'https://seungiljang.github.io/privacy/season-masil.html' : '/privacy.html'
+const dataSourcesUrl = isIosApp ? 'https://season-masil-api.season-masil.workers.dev/data-sources' : '/data-sources.html'
+const openServicePage = (event, url) => {
+  if (!isIosApp) return
+  event.preventDefault()
+  void openEventDetail(url)
+}
 
 const seasons = ['전체', '봄', '여름', '가을', '겨울', '사계절']
 const selectedSeason = ref('전체')
@@ -154,7 +164,7 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
         <span class="brand-mark">모</span>
         <span>모두의 시즌마실</span>
       </a>
-      <span class="beta">서울 · 경기 베타</span>
+      <span class="beta">{{ isIosApp ? '서울 · 경기 공공정보' : '서울 · 경기 베타' }}</span>
     </header>
 
     <main :aria-busy="loading">
@@ -282,10 +292,10 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
       </section>
     </main>
     <footer class="site-footer">
-      <span>모두의 시즌마실 · 공공데이터 기반 베타</span>
+      <span>{{ isIosApp ? '모두의 시즌마실 · 공공데이터 기반' : '모두의 시즌마실 · 공공데이터 기반 베타' }}</span>
       <nav aria-label="서비스 안내">
-        <a href="/data-sources.html">데이터 출처</a>
-        <a href="/privacy.html">개인정보처리방침</a>
+        <a :href="dataSourcesUrl" @click="openServicePage($event, dataSourcesUrl)">데이터 출처</a>
+        <a :href="privacyUrl" @click="openServicePage($event, privacyUrl)">개인정보처리방침</a>
         <button v-if="adPrivacyOptionsRequired" type="button" @click="showAdPrivacyOptions">광고 개인정보 설정</button>
       </nav>
     </footer>

@@ -10,5 +10,21 @@
       "autoUpdate": false,
       "resetWhenUpdate": true
     }
+  },
+  "ios": {
+    "includePlugins": [
+      "@capacitor/browser",
+      "@capacitor/geolocation",
+      "@capgo/nativegeocoder"
+    ],
+    "scrollEnabled": true
+  },
+  "android": {
+    "includePlugins": [
+      "@capacitor-community/admob",
+      "@capacitor/browser",
+      "@capacitor/geolocation",
+      "@capgo/capacitor-updater"
+    ]
   }
 }

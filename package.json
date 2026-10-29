@@ -20,10 +20,12 @@
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.1.0",
-    "@capacitor/browser": "^8.0.1",
+    "@capacitor/browser": "8.0.5",
     "@capacitor/core": "^8.5.1",
     "@capacitor/geolocation": "^8.2.2",
+    "@capacitor/ios": "8.5.1",
     "@capgo/capacitor-updater": "^8.51.16",
+    "@capgo/nativegeocoder": "8.0.31",
     "@vitejs/plugin-vue": "latest",
     "vite": "latest",
     "vue": "latest"

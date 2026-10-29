@@ -36,7 +36,8 @@ const validateManifest = (manifest) => {
 }
 
 export async function startLiveUpdate() {
-  if (!Capacitor.isNativePlatform()) return
+  // The existing OTA feed is Android-only; Store iOS runs its reviewed bundle.
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return
 
   try {
     await CapacitorUpdater.notifyAppReady()
