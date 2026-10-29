@@ -74,3 +74,5 @@ The iOS 26 label-corrected run `season-ios-runtime26-close-oct30.xcresult` still
 Native Safari-service direct-target diagnostic also failed (1 executed, 1 failure); removed that unsuccessful process-target workaround from the test, retaining the label-aware original-app query and all failed evidence. No app/dependency source changes were made during these Oct 30 diagnostics. Started guarded App scheme Release archive solely to prepare a reviewable TestFlight candidate; final review remains blocked.
 
 The guarded archive attempt was refused BEFORE signing because the console had locked again. No archive/IPA/upload was created. Owner notified to unlock again; do not reuse the earlier unlocked observation as current state.
+
+Owner unlocked again at 08:51. First guarded invocation stopped before building because only the QA scheme was shared and App scheme was unavailable. Added an explicit shared App scheme containing only the App target, not SeasonStoreUITests, and restarted guarded Release archive (`season-ios-shared-archive-oct30.log`). Guard confirmed unlocked current user/account stores 1/1; no account changes.
