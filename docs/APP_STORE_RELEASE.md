@@ -76,3 +76,14 @@ Native Safari-service direct-target diagnostic also failed (1 executed, 1 failur
 The guarded archive attempt was refused BEFORE signing because the console had locked again. No archive/IPA/upload was created. Owner notified to unlock again; do not reuse the earlier unlocked observation as current state.
 
 Owner unlocked again at 08:51. First guarded invocation stopped before building because only the QA scheme was shared and App scheme was unavailable. Added an explicit shared App scheme containing only the App target, not SeasonStoreUITests, and restarted guarded Release archive (`season-ios-shared-archive-oct30.log`). Guard confirmed unlocked current user/account stores 1/1; no account changes.
+
+Guarded app-only archive and App Store export succeeded. Export verification: bundle `com.seasonmasil.app`, display name 모두의 시즌마실, version 1.0 (1), strict signature verified; explicit QNURT5NDS4 App Store profile expires 2027-10-27, get-task-allow false, no device list/enterprise flag, no XCTest bundles. IPA 1,126,744 bytes, SHA-256 `033410aa156b4bcb9a1d5e8fdb94f3182af50fcc87149640c5a93a57b6caba2b`. Export proof and verification script are private ignored release artifacts. Upload started from the same archive with separate upload options; do not equate its re-exported package hash with the local IPA hash.
+
+
+### Icon validation correction
+
+The first upload was rejected during Apple validation: large app icon contains alpha. Source AppIcon was 1024×1024 but `sips -g hasAlpha` reported yes, so the earlier local IPA signature proof did not establish App Store icon compliance. Retained rejected archive/export and server log.
+
+Flattened only the native iOS icon onto its existing `#203329` background, using sRGB CoreGraphics with an explicit matching color space, then encoded a 1024×1024 RGB PNG. Source SVG/design retained; Android icon untouched. Verified no alpha and matching background RGB `[32,51,41]` at corner and interior, and visually inspected the final full-square image. Intermediate RGB export was cancelled before upload completion to correct a color-space mismatch; it is not an uploaded build.
+
+Corrected candidate path: `SeasonMasil-1.0-1-rgb-final.xcarchive`; exports in `store-export-rgb-final`, upload output in `store-upload-rgb-final`. A bounded owned `caffeinate -d -i` wraps the sequential archive/export/strict verification/upload workflow so idle sleep cannot intervene between signing phases; each Xcode command still runs through the current-console guard and manual re-lock stops it. No lock-policy settings changed. Apple acceptance is still pending.
