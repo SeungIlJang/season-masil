@@ -15,6 +15,12 @@ const configuredBannerId = import.meta.env.VITE_ADMOB_BANNER_ID?.trim()
 const liveAdsEnabled = import.meta.env.PROD && import.meta.env.VITE_ADMOB_TEST_MODE !== 'true'
 
 const bannerId = liveAdsEnabled ? configuredBannerId || PRODUCTION_BANNER_ID : TEST_BANNER_ID
+// 광고 재개 (2026-12-04). 2026-11-03 ~ 12-04 동안 AdMob 계정이 무효 트래픽으로 정지돼
+// 광고 요청 자체를 끊어 뒀다. 12-04 에 AdSense 폴리시 센터가 "No current issues" 로 바뀌고
+// AdMob 콘솔도 리다이렉트 없이 열리는 것을 확인한 뒤 되살렸다(UMP 동의 메시지 1건 활성 확인).
+// ⚠️ 추가 위반이면 영구 정지다. 실광고 빌드에서 광고를 절대 탭하지 말 것 — 테스터에게도 같은 안내가 필요하다.
+// 이 앱은 프로덕션 전용이라 실 ID 를 쓴다. 테스트 트랙 앱은 광고를 아예 띄우지 않는 것이 규칙이다.
+const ADS_ENABLED = true
 const isAndroidApp = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
 
 let initialized = false
@@ -40,6 +46,7 @@ const setBannerSpace = (height = 0) => {
 }
 
 export const initializeAds = async () => {
+  if (!ADS_ENABLED) return false
   if (!isAndroidApp || initialized) return false
 
   bottomInset = readBottomInset()
