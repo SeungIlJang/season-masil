@@ -4,7 +4,7 @@ import EventCard from './components/EventCard.vue'
 import { sampleEvents } from './data/sampleEvents'
 import { canonicalDistrictFor, DISTRICTS_BY_REGION } from './data/regions'
 import { fetchEvents } from './services/apiConfig'
-import { initializeAds, showAdPrivacyOptions } from './services/adMob'
+import { initializeAds, markAdContentReady, showAdPrivacyOptions } from './services/adMob'
 import { locateAdministrativeArea } from './services/currentLocation'
 import { openEventDetail } from './services/externalLinks'
 
@@ -55,6 +55,8 @@ onMounted(async () => {
   } finally {
     loading.value = false
     window.clearInterval(loadingTimer)
+    // 로딩 화면이 걷히고 목록이 나온 뒤에만 배너를 띄운다.
+    void markAdContentReady()
   }
 })
 
