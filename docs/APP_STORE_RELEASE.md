@@ -92,3 +92,17 @@ Corrected candidate path: `SeasonMasil-1.0-1-rgb-final.xcarchive`; exports in `s
 Corrected opaque-icon candidate upload succeeded at 08:59:49 KST (`Upload succeeded`, `Uploaded App`, `EXPORT SUCCEEDED`, process exit 0). Apple package processing was pending at transfer completion. Corrected local export size 1,091,558 bytes; SHA-256 `d1322185c58d73db79260c2e8ce4e7835ca1df2933dfefd3258ba7e4d0e57772`. Signature/profile/no-test-bundles proof retained in `store-export-rgb-final-proof.json`. This success establishes transfer, not final processing, functional acceptance, review submission or public release.
 
 ASC TestFlight readback independently confirmed version 1.0 build 1 as 제출 준비 완료; exact build UUID `670fb457-8c2a-42c2-8ec5-76dc3cd8e4d9`. No testers/groups were added and no invitation was sent. At the owner request to prioritize shape-survivor, paused before Store version build selection / Add to Review validation. Final review submission remains unperformed.
+
+## 2026-12-08 AdMob build 1.0 (2)
+
+Production web build (live iOS banner unit embedded) synced; `CURRENT_PROJECT_VERSION` raised to 2. Guarded Release archive succeeded: `SeasonMasil-1.0-2-admob.xcarchive` (log in `acceptance-dec08/archive.log`). Guarded App Store export FAILED: `exportArchive No Accounts` / no "iOS Distribution" certificate — Xcode has no signed-in Apple account and the keychain holds only an Apple Development identity. No IPA, no upload. Owner must sign in under Xcode Settings > Accounts; do not reset account stores. Build 1.0 (1) (no AdMob) remains the only build on App Store Connect.
+
+Later on 2026-12-08: owner confirmed the account is visible in Xcode Settings > Apple Accounts (Admin, team QNURT5NDS4), but command-line `xcodebuild -exportArchive` still reported `No Accounts` (legacy preference account list empty; also outside the command sandbox). The same archive was therefore copied to `~/Library/Developer/Xcode/Archives/2026-12-08/` and distributed from the running Xcode Organizer (Distribute App > App Store Connect). Result: "Upload completed with warnings", archive status "Uploaded with warnings", build number 2, 01:42 KST. Warnings: (1) built with iOS 26.2 SDK, iOS 27 SDK required from April 2027; (2) no dSYM for GoogleMobileAds.framework and UserMessagingPlatform.framework. No local IPA exists for this build, so the signature/profile proof script was NOT run on it. Apple processing, Store version build selection, privacy answer revision and review submission are NOT done.
+
+### 2026-12-08 review submission (owner instructed: submit through review)
+
+- Public iOS privacy page updated to describe AdMob banner ads (privacy repo commit `05deb22`, pushed).
+- App Privacy answers republished: added coarse location, device ID, product interaction, advertising data (purposes: third-party advertising + analytics) and crash, performance, other diagnostic data (analytics + app functionality). All answered not linked to identity and not used for tracking (the app does not request ATT). Precise location / app functionality unchanged.
+- Store version 1.0: build 1 detached, processed build 2 (AdMob) selected and saved.
+- Added to review and submitted at about 01:52 KST: "1개의 항목 제출됨", version status 심사 대기 중. Automatic release after approval remains selected.
+- Submitted at the owner's instruction with the browser-return acceptance test still failing and with no physical-device or live-ad verification. Review outcome is pending.
