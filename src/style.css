@@ -14,7 +14,8 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--cream); }
-body.admob-banner-visible { padding-bottom: calc(var(--admob-banner-height) + env(safe-area-inset-bottom)); }
+/* 마지막 28px 는 푸터 링크·"더 보기" 버튼과 배너 사이의 오탭 방지 여백이다. */
+body.admob-banner-visible { padding-bottom: calc(var(--admob-banner-height) + env(safe-area-inset-bottom) + 28px); }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 

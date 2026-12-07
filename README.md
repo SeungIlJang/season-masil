@@ -49,7 +49,9 @@ export ADMOB_APP_ID='ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy'
 VITE_ADMOB_BANNER_ID=ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy
 ```
 
-개발 기기에서는 실광고를 직접 클릭하지 않습니다. 출시 전에는 Play Console의 광고 포함 여부와 데이터 보안 응답을 갱신하고, 광고 내용이 반영된 공개 개인정보처리방침을 재배포합니다.
+전면 광고는 상세 브라우저를 닫고 목록으로 돌아온 직후에만 표시합니다(복귀 3회마다 1번, 10분 재노출 제한, 설치 후 첫 실행 제외). 운영 전면 광고 단위 ID는 `src/services/adMob.js`의 `PRODUCTION_INTERSTITIAL_ID` 또는 `VITE_ADMOB_INTERSTITIAL_ID`로 지정하며, 비우면 프로덕션에서 전면 광고는 꺼집니다.
+
+개발자·테스터 기기는 `src/services/adMob.js`의 `TEST_DEVICE_IDS`(또는 `VITE_ADMOB_TEST_DEVICE_IDS`)에 등록합니다. 등록된 기기는 프로덕션 빌드에서도 테스트 광고만 받습니다. 개발 기기에서는 실광고를 직접 클릭하지 않습니다. 출시 전에는 Play Console의 광고 포함 여부와 데이터 보안 응답을 갱신하고, 광고 내용이 반영된 공개 개인정보처리방침을 재배포합니다.
 
 ## 프로덕션 API
 
