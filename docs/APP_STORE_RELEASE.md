@@ -18,7 +18,8 @@ At 19:18 the guard detected a locked Mac; no signed archive, IPA or App Store up
 
 ## iOS-only behavior
 
-- Only Browser, Geolocation and NativeGeocoder are included. No AdMob or Android updater binary; updater entry point is Android-only.
+- Browser, Geolocation, NativeGeocoder and (since 2026-12-06) AdMob are included. No Android updater binary; updater entry point is Android-only.
+- AdMob iOS (added 2026-12-06): app ID `ca-app-pub-9017259597860535~7611282034` in Info.plist `GADApplicationIdentifier`; banner unit `ca-app-pub-9017259597860535/6298200364` (`season_masil_ios_banner`) in `src/services/adMob.js`. The AdMob app is not yet linked to the App Store listing. The iOS app was added to the shared GDPR message in AdMob Privacy & messaging (now 18 apps, policy URL = the iOS privacy page). iPhone 17 simulator build with `VITE_ADMOB_TEST_MODE=true`: consent info returned NOT_REQUIRED / canRequestAds true and the Google test banner rendered at the bottom above the home indicator. Live ad unit and physical device are NOT verified. The public iOS privacy page still states the iOS app has no ad SDK and must be updated. The App Store privacy answers below (no tracking, location only) predate AdMob and must be revised before submission.
 - Apple reverse-geocoding selects a local administrative-area filter; denial/errors retain manual filters. Automatic region selection still needs a successful end-to-end verification.
 - Local favorites remain on-device. No account or public submissions in this iOS candidate.
 - Safe-area padding, readable inputs, release branding, native browser policy/source links.
