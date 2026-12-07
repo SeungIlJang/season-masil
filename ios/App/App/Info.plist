@@ -70,6 +70,15 @@
 	<string>서울·경기 행정구역을 자동 선택하여 주변 행사와 공공시설을 찾는 데 위치를 사용합니다. 허용하지 않아도 지역을 직접 선택할 수 있습니다.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>서울·경기 행정구역을 자동 선택하여 주변 행사와 공공시설을 찾는 데 위치를 사용합니다. 허용하지 않아도 지역을 직접 선택할 수 있습니다.</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-9017259597860535~7611282034</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

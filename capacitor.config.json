@@ -13,6 +13,7 @@
   },
   "ios": {
     "includePlugins": [
+      "@capacitor-community/admob",
       "@capacitor/browser",
       "@capacitor/geolocation",
       "@capgo/nativegeocoder"

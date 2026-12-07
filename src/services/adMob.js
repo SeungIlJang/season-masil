@@ -8,10 +8,20 @@ import {
   MaxAdContentRating,
 } from '@capacitor-community/admob'
 
-const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111'
-const PRODUCTION_BANNER_ID = 'ca-app-pub-9017259597860535/8999977836'
+const platform = Capacitor.getPlatform()
+const isIos = platform === 'ios'
 
-const configuredBannerId = import.meta.env.VITE_ADMOB_BANNER_ID?.trim()
+// Google 공식 테스트 배너 / 운영 배너 (플랫폼별로 광고 단위가 다르다)
+const TEST_BANNER_ID = isIos
+  ? 'ca-app-pub-3940256099942544/2435281174'
+  : 'ca-app-pub-3940256099942544/6300978111'
+const PRODUCTION_BANNER_ID = isIos
+  ? 'ca-app-pub-9017259597860535/6298200364'
+  : 'ca-app-pub-9017259597860535/8999977836'
+
+const configuredBannerId = (
+  isIos ? import.meta.env.VITE_ADMOB_IOS_BANNER_ID : import.meta.env.VITE_ADMOB_BANNER_ID
+)?.trim()
 const liveAdsEnabled = import.meta.env.PROD && import.meta.env.VITE_ADMOB_TEST_MODE !== 'true'
 
 const bannerId = liveAdsEnabled ? configuredBannerId || PRODUCTION_BANNER_ID : TEST_BANNER_ID
@@ -21,7 +31,7 @@ const bannerId = liveAdsEnabled ? configuredBannerId || PRODUCTION_BANNER_ID : T
 // ⚠️ 추가 위반이면 영구 정지다. 실광고 빌드에서 광고를 절대 탭하지 말 것 — 테스터에게도 같은 안내가 필요하다.
 // 이 앱은 프로덕션 전용이라 실 ID 를 쓴다. 테스트 트랙 앱은 광고를 아예 띄우지 않는 것이 규칙이다.
 const ADS_ENABLED = true
-const isAndroidApp = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+const isAdPlatform = Capacitor.isNativePlatform() && (platform === 'android' || isIos)
 
 let initialized = false
 
@@ -47,7 +57,7 @@ const setBannerSpace = (height = 0) => {
 
 export const initializeAds = async () => {
   if (!ADS_ENABLED) return false
-  if (!isAndroidApp || initialized) return false
+  if (!isAdPlatform || initialized) return false
 
   bottomInset = readBottomInset()
 
@@ -85,7 +95,7 @@ export const initializeAds = async () => {
 }
 
 export const showAdPrivacyOptions = async () => {
-  if (!isAndroidApp || !initialized) return
+  if (!isAdPlatform || !initialized) return
   await AdMob.showPrivacyOptionsForm()
 }
 
