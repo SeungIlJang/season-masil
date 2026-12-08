@@ -13,7 +13,9 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--cream); }
+/* Android 15+ 는 앱을 상태 표시줄 밑까지 그린다. Capacitor 가 넣어 주는 --safe-area-inset-top
+   (구형 WebView 대응)을 먼저 쓰고, 없으면 env() 로 상태 표시줄 높이만큼 내린다. */
+body { margin: 0; min-width: 320px; min-height: 100vh; padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); background: var(--cream); }
 /* 마지막 28px 는 푸터 링크·"더 보기" 버튼과 배너 사이의 오탭 방지 여백이다. */
 body.admob-banner-visible { padding-bottom: calc(var(--admob-banner-height) + env(safe-area-inset-bottom) + 28px); }
 button, input, select { font: inherit; }
