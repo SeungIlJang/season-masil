@@ -106,7 +106,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 28px 80px; }
 
 @media (max-width: 760px) {
   .site-header, main { padding-left: 18px; padding-right: 18px; }
-  .site-header { padding-top: 18px; padding-bottom: 18px; }
+  .site-header { padding-top: 16px; padding-bottom: 18px; }
   .beta { font-size: 11px; }
   .hero { padding-top: 26px; padding-bottom: 42px; }
   .hero h1 { font-size: clamp(34px, 9.5vw, 44px); line-height: 1.12; letter-spacing: -.045em; }
