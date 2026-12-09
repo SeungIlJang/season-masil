@@ -106,3 +106,10 @@ Later on 2026-12-08: owner confirmed the account is visible in Xcode Settings > 
 - Store version 1.0: build 1 detached, processed build 2 (AdMob) selected and saved.
 - Added to review and submitted at about 01:52 KST: "1개의 항목 제출됨", version status 심사 대기 중. Automatic release after approval remains selected.
 - Submitted at the owner's instruction with the browser-return acceptance test still failing and with no physical-device or live-ad verification. Review outcome is pending.
+
+## 2026-12-09 연령 등급 수정 및 재제출
+
+- 2026-12-09 12:18 Apple 자동 메시지로 1.0 (2) 심사 중단 (2.3.6 Accurate Metadata): 앱에 광고가 있는데 연령 등급의 "광고" 항목이 "예"가 아님.
+- 앱 정보 → 연령 등급에서 "광고"를 "예"로 변경. 미응답 상태였던 신규 문항 "위치 공유", "데이트 및 관계"는 "아니요"로 응답. 계산된 등급은 9+로 변동 없음.
+- 새 빌드 없이 버전 페이지의 "심사 업데이트" → "앱 심사에 다시 제출"로 재제출 (14:47, 제출 ID `0b19dccf-1d58-4659-8007-31ce213e7115`). 상태: 심사 대기 중.
+- 참고: 광고 SDK를 넣는 앱은 제출 전에 연령 등급의 "광고" 항목을 먼저 "예"로 바꿔야 함.
