@@ -2,21 +2,14 @@ import { Capacitor } from '@capacitor/core'
 import {
   AdMob,
   AdmobConsentStatus,
-  BannerAdPluginEvents,
-  BannerAdPosition,
-  BannerAdSize,
   InterstitialAdPluginEvents,
   MaxAdContentRating,
 } from '@capacitor-community/admob'
 
-const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111'
-const PRODUCTION_BANNER_ID = 'ca-app-pub-9017259597860535/8999977836'
-
-const configuredBannerId = import.meta.env.VITE_ADMOB_BANNER_ID?.trim()
 const liveAdsEnabled = import.meta.env.PROD && import.meta.env.VITE_ADMOB_TEST_MODE !== 'true'
 
-const bannerId = liveAdsEnabled ? configuredBannerId || PRODUCTION_BANNER_ID : TEST_BANNER_ID
-
+// 하단 배너는 2026-12-09 에 제거했다(오탭 위험이 가장 크고 단가는 가장 낮은 형식).
+// 남은 광고는 전면 광고(상세 복귀)와 앱 오프닝 광고(콜드 스타트) 둘뿐이다.
 // 전면 광고: 상세 브라우저를 닫고 목록으로 돌아온 직후에만, 드물게 띄운다.
 // 운영 단위 ID 를 비우면 실광고 빌드에서는 전면 광고가 아예 동작하지 않는다.
 const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712'
@@ -30,6 +23,17 @@ const INTERSTITIAL_COOLDOWN_MS = 10 * 60 * 1000
 // 불러온 전면 광고는 1시간 뒤 만료된다. 여유를 두고 50분까지만 쓴다.
 const INTERSTITIAL_MAX_AGE_MS = 50 * 60 * 1000
 const LAST_INTERSTITIAL_KEY = 'season-masil-last-interstitial-at'
+
+// 앱 오프닝 광고: 앱을 새로 켰을 때(콜드 스타트) 로딩 화면 위에서만 띄운다.
+// 백그라운드에서 돌아올 때는 띄우지 않는다. 플러그인에 isTesting 처리가 없어 테스트 ID 를 직접 고른다.
+// ⚠️ 가장 위험한 형식이다. 앱을 열며 화면을 누르려던 손가락이 광고에 떨어지지 않도록
+// 아래 조건(4시간 간격, 로딩 화면이 떠 있는 동안만, 800ms 무입력 게이트)을 완화하지 말 것.
+const TEST_APP_OPEN_ID = 'ca-app-pub-3940256099942544/9257395921'
+const PRODUCTION_APP_OPEN_ID = 'ca-app-pub-9017259597860535/6765671476'
+const configuredAppOpenId = import.meta.env.VITE_ADMOB_APP_OPEN_ID?.trim()
+const appOpenId = liveAdsEnabled ? configuredAppOpenId || PRODUCTION_APP_OPEN_ID : TEST_APP_OPEN_ID
+const APP_OPEN_COOLDOWN_MS = 4 * 60 * 60 * 1000
+const LAST_APP_OPEN_KEY = 'season-masil-last-app-open-at'
 const LAUNCH_COUNT_KEY = 'season-masil-launch-count'
 
 // 테스트 기기: 여기에 등록된 기기는 실광고 빌드에서도 테스트 광고만 받으므로
@@ -51,124 +55,18 @@ const isAndroidApp = Capacitor.isNativePlatform() && Capacitor.getPlatform() ===
 
 let initialized = false
 
-// 제스처 바(홈 인디케이터) 높이. viewport-fit=cover 가 있어야 값이 잡힌다.
-const readBottomInset = () => {
-  const probe = document.createElement('div')
-  probe.style.cssText =
-    'position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);' +
-    'visibility:hidden;pointer-events:none'
-  document.body.appendChild(probe)
-  const inset = Math.round(probe.getBoundingClientRect().height)
-  probe.remove()
-  return inset
-}
-
-let bottomInset = 0
-
-const setBannerSpace = (height = 0) => {
-  const total = height > 0 ? height + bottomInset : 0
-  document.documentElement.style.setProperty('--admob-banner-height', `${Math.max(0, total)}px`)
-  document.body.classList.toggle('admob-banner-visible', total > 0)
-}
-
-// 배너는 "광고 요청 가능 + 콘텐츠 표시됨 + 키보드 닫힘" 일 때만 보인다.
-// - 로딩 화면처럼 콘텐츠가 없는 화면 위의 광고는 AdMob 정책 위반이다.
-// - 키보드 바로 위에 붙은 배너는 입력 중 오탭(무효 트래픽)을 만든다.
+// 실제 콘텐츠(목록)가 화면에 나온 뒤 호출한다.
+// 로딩 화면처럼 콘텐츠가 없는 화면 위의 광고는 AdMob 정책 위반이라, 이 뒤에만 광고를 띄운다.
 let adsReady = false
 let contentReady = false
-let keyboardOpen = false
-let bannerCreated = false
-let bannerHidden = false
-let bannerHeight = 0
-let bannerQueue = Promise.resolve()
 
-const applyBannerState = async () => {
-  const wanted = adsReady && contentReady && !keyboardOpen
-
-  if (wanted && !bannerCreated) {
-    bannerCreated = true
-    try {
-      await AdMob.showBanner({
-        adId: bannerId,
-        adSize: BannerAdSize.ADAPTIVE_BANNER,
-        position: BannerAdPosition.BOTTOM_CENTER,
-        margin: bottomInset,
-        isTesting: !liveAdsEnabled,
-      })
-    } catch {
-      bannerCreated = false
-      setBannerSpace()
-    }
-  } else if (wanted && bannerHidden) {
-    bannerHidden = false
-    await AdMob.resumeBanner().catch(() => {})
-    setBannerSpace(bannerHeight)
-  } else if (!wanted && bannerCreated && !bannerHidden) {
-    bannerHidden = true
-    setBannerSpace()
-    await AdMob.hideBanner().catch(() => {})
-  }
-}
-
-// 상태 변화가 겹쳐도 네이티브 호출 순서가 뒤섞이지 않게 직렬화한다.
-const syncBanner = () => {
-  bannerQueue = bannerQueue.then(applyBannerState)
-  return bannerQueue
-}
-
-const isTextEntry = (element) =>
-  element instanceof HTMLTextAreaElement
-  || (element instanceof HTMLInputElement
-    && !['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'file', 'color'].includes(element.type))
-
-const KEYBOARD_MIN_HEIGHT = 150
-
-const watchKeyboard = () => {
-  const viewport = window.visualViewport
-  const currentHeight = () => viewport?.height ?? window.innerHeight
-  let baseWidth = window.innerWidth
-  let baseHeight = currentHeight()
-
-  const setKeyboardOpen = (open) => {
-    if (keyboardOpen === open) return
-    keyboardOpen = open
-    void syncBanner()
-  }
-
-  const onResize = () => {
-    const height = currentHeight()
-    // 화면 회전 등으로 폭이 바뀌면 기준 높이를 다시 잡는다.
-    if (window.innerWidth !== baseWidth) {
-      baseWidth = window.innerWidth
-      baseHeight = height
-    } else {
-      baseHeight = Math.max(baseHeight, height)
-    }
-    setKeyboardOpen(baseHeight - height > KEYBOARD_MIN_HEIGHT)
-  }
-
-  viewport?.addEventListener('resize', onResize)
-  window.addEventListener('resize', onResize)
-  // 키보드가 올라오기 전에 먼저 숨긴다. 뒤로가기로 키보드만 닫은 경우는 resize 가 되살린다.
-  document.addEventListener('focusin', ({ target }) => {
-    if (isTextEntry(target)) setKeyboardOpen(true)
-  })
-  document.addEventListener('focusout', ({ target }) => {
-    if (isTextEntry(target)) setKeyboardOpen(false)
-  })
-}
-
-// 실제 콘텐츠(목록)가 화면에 나온 뒤 호출한다.
 export const markAdContentReady = () => {
   contentReady = true
-  return syncBanner()
 }
 
 export const initializeAds = async () => {
   if (!ADS_ENABLED) return false
   if (!isAndroidApp || initialized) return false
-
-  bottomInset = readBottomInset()
 
   try {
     await AdMob.initialize({
@@ -188,34 +86,21 @@ export const initializeAds = async () => {
     const privacyOptionsRequired = consentInfo.privacyOptionsRequirementStatus === 'REQUIRED'
     if (!consentInfo.canRequestAds) return privacyOptionsRequired
 
-    await AdMob.addListener(BannerAdPluginEvents.SizeChanged, ({ height }) => {
-      // 숨기는 동안 오는 0 높이 이벤트로 저장해 둔 높이를 덮어쓰지 않는다.
-      if (bannerHidden) return
-      bannerHeight = height
-      setBannerSpace(height)
-    })
-    await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
-      bannerHeight = 0
-      setBannerSpace()
-    })
-
     await AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => { interstitialShowing = false })
     await AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => { interstitialShowing = false })
 
-    watchKeyboard()
     adsReady = true
-    void syncBanner()
+    void showAppOpenOnColdStart()
 
     return privacyOptionsRequired
   } catch {
-    setBannerSpace()
     return false
   }
 }
 
 const readStoredNumber = (key) => Number(localStorage.getItem(key)) || 0
 
-// 설치 후 첫 실행에서는 전면 광고를 띄우지 않는다.
+// 설치 후 첫 실행에서는 전면 광고도 앱 오프닝 광고도 띄우지 않는다.
 const launchCount = readStoredNumber(LAUNCH_COUNT_KEY) + 1
 if (isAndroidApp) localStorage.setItem(LAUNCH_COUNT_KEY, String(launchCount))
 const isFirstLaunch = launchCount <= 1
@@ -223,6 +108,7 @@ const isFirstLaunch = launchCount <= 1
 let detailReturnCount = 0
 let interstitialLoadedAt = 0
 let interstitialLoading = false
+// 전면 광고든 앱 오프닝 광고든, 화면 전체를 덮는 광고가 떠 있는 동안 true.
 let interstitialShowing = false
 
 const interstitialIsFresh = () =>
@@ -249,7 +135,8 @@ const TOUCH_QUIET_MS = 800
 const TOUCH_QUIET_MAX_WAIT_MS = 4000
 
 let activeTouches = 0
-let lastActivityAt = 0
+// 앱이 막 켜진 순간도 입력으로 본다. 런처에서 앱을 누른 손가락이 광고에 이어지지 않게 한다.
+let lastActivityAt = Date.now()
 let interstitialQueued = false
 
 if (isAndroidApp) {
@@ -279,6 +166,38 @@ const waitForTouchQuiet = async () => {
     if (remaining === 0) return true
     if (now >= deadline) return false
     await new Promise((resolve) => setTimeout(resolve, Math.min(remaining, 100, deadline - now) || 1))
+  }
+}
+
+// 광고 초기화 직후 한 번만 호출된다(= 콜드 스타트당 최대 1번).
+// 로딩 화면이 떠 있는 동안 광고가 준비되고 입력이 조용할 때만 띄운다.
+// 목록이 먼저 나오면 그 실행에서는 포기한다 — 쓰기 시작한 화면을 덮으면 오탭이 난다.
+const showAppOpenOnColdStart = async () => {
+  if (!appOpenId || isFirstLaunch || contentReady) return
+  if (Date.now() - readStoredNumber(LAST_APP_OPEN_KEY) < APP_OPEN_COOLDOWN_MS) return
+
+  try {
+    await AdMob.loadAppOpen({ adId: appOpenId })
+  } catch {
+    return
+  }
+  if (contentReady || document.hidden) return
+
+  const quiet = await waitForTouchQuiet()
+  if (!quiet || contentReady || document.hidden || interstitialShowing) return
+
+  const now = String(Date.now())
+  localStorage.setItem(LAST_APP_OPEN_KEY, now)
+  // 전면 광고의 10분 간격도 여기서부터 다시 센다. 두 광고가 연달아 뜨지 않게 한다.
+  localStorage.setItem(LAST_INTERSTITIAL_KEY, now)
+  interstitialShowing = true
+  try {
+    // 광고가 닫힐 때 끝난다.
+    await AdMob.showAppOpen({ adId: appOpenId })
+  } catch {
+    // 표시 실패는 조용히 넘긴다. 다시 시도하지 않는다.
+  } finally {
+    interstitialShowing = false
   }
 }
 
