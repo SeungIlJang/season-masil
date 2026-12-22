@@ -34,6 +34,33 @@ button { cursor: pointer; }
 .loading-fade-leave-active { transition: opacity .25s ease; }
 .loading-fade-leave-to { opacity: 0; }
 @keyframes loading-progress { 0% { transform: translateX(-110%); } 55% { transform: translateX(105%); } 100% { transform: translateX(240%); } }
+.loading-fade-enter-active { transition: opacity .2s ease; }
+.loading-fade-enter-from { opacity: 0; }
+
+/* 첫 실행 사용법 가이드. 로딩 화면(9998)보다 아래에 깔려, 로딩이 걷힌 뒤에 보인다. */
+body.guide-open { overflow: hidden; }
+.guide-overlay {
+  position: fixed; inset: 0; z-index: 9997; display: grid; place-items: end center;
+  padding: 18px 18px calc(18px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  background: rgba(32, 51, 41, .55);
+}
+.guide-panel { width: min(100%, 440px); padding: 20px 24px 24px; background: #fffdf8; border: 1px solid var(--forest); border-radius: 6px; box-shadow: 7px 7px 0 var(--forest); }
+.guide-topline { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.guide-kicker { margin: 0; color: var(--coral); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.guide-skip { min-height: 44px; margin: -12px -8px -12px 0; padding: 0 8px; color: #657268; background: transparent; border: 0; font-size: 13px; text-decoration: underline; }
+.guide-number { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 16px; color: var(--cream); background: var(--forest); border-radius: 50%; font: 700 20px/1 serif; }
+.guide-panel h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.3; letter-spacing: -.02em; }
+.guide-body { min-height: 104px; margin: 0; color: #526258; font-size: 15px; line-height: 1.75; word-break: keep-all; }
+.guide-dots { display: flex; gap: 6px; margin: 18px 0 20px; }
+.guide-dots span { width: 8px; height: 8px; background: var(--line); border-radius: 50%; }
+.guide-dots span.active { width: 22px; background: var(--coral); border-radius: 99px; }
+.guide-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.guide-actions button { min-height: 48px; border-radius: 3px; font-weight: 600; }
+.guide-previous { color: var(--forest); background: transparent; border: 1px solid var(--line); }
+.guide-previous:disabled { opacity: .4; cursor: default; }
+.guide-next { color: white; background: var(--forest); border: 1px solid var(--forest); }
+@media (min-width: 761px) { .guide-overlay { place-items: center; } }
+
 .site-header {
   display: flex; align-items: center; justify-content: space-between;
   max-width: 1180px; margin: 0 auto; padding: 24px 28px;

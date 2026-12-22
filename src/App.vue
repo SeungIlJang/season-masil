@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import EventCard from './components/EventCard.vue'
+import UsageGuide from './components/UsageGuide.vue'
 import { sampleEvents } from './data/sampleEvents'
 import { canonicalDistrictFor, DISTRICTS_BY_REGION } from './data/regions'
 import { fetchEvents } from './services/apiConfig'
@@ -25,6 +26,13 @@ const loading = ref(true)
 const loadingSeconds = ref(0)
 const loadError = ref(false)
 const adPrivacyOptionsRequired = ref(false)
+// 사용법 가이드: 처음 한 번만 자동으로 띄우고, 이후에는 푸터의 "사용법" 으로 다시 볼 수 있다.
+const GUIDE_SEEN_KEY = 'season-masil-guide-seen'
+const guideOpen = ref(false)
+const closeGuide = () => {
+  guideOpen.value = false
+  localStorage.setItem(GUIDE_SEEN_KEY, '1')
+}
 const usingSamples = computed(() => !events.value.length)
 const loadingMessage = computed(() => {
   if (loadingSeconds.value >= 8) return '공공기관 응답을 기다리고 있어요. 조금만 더 기다려 주세요.'
@@ -57,6 +65,7 @@ onMounted(async () => {
     window.clearInterval(loadingTimer)
     // 로딩 화면이 걷히고 목록이 나온 뒤에만 배너를 띄운다.
     void markAdContentReady()
+    if (!localStorage.getItem(GUIDE_SEEN_KEY)) guideOpen.value = true
   }
 })
 
@@ -154,6 +163,10 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
         <p class="loading-message">{{ loadingMessage }}</p>
       </div>
     </div>
+  </Transition>
+
+  <Transition name="loading-fade">
+    <UsageGuide v-if="guideOpen" @close="closeGuide" />
   </Transition>
 
   <div class="page-shell">
@@ -292,6 +305,7 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
     <footer class="site-footer">
       <span>모두의 시즌마실 · 공공데이터 기반 베타</span>
       <nav aria-label="서비스 안내">
+        <button type="button" @click="guideOpen = true">사용법</button>
         <a href="/data-sources.html">데이터 출처</a>
         <a href="/privacy.html">개인정보처리방침</a>
         <button v-if="adPrivacyOptionsRequired" type="button" @click="showAdPrivacyOptions">광고 개인정보 설정</button>
