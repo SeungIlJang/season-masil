@@ -71,9 +71,14 @@ onMounted(async () => {
 
 onUnmounted(() => window.clearInterval(loadingTimer))
 
+const allEvents = computed(() => (events.value.length ? events.value : sampleEvents))
+
+// 분류 목록은 고른 활동 유형에 속한 것만 보여 준다. 서로 안 맞는 조합(결과 0건)을 고를 수 없게 한다.
 const categories = computed(() => [
   '전체',
-  ...[...new Set((events.value.length ? events.value : sampleEvents).map((event) => event.category))]
+  ...[...new Set(allEvents.value
+    .filter((event) => selectedActivityType.value === '전체' || activityTypeFor(event) === selectedActivityType.value)
+    .map((event) => event.category))]
     .sort((a, b) => a.localeCompare(b, 'ko')),
 ])
 
@@ -90,7 +95,7 @@ const activityTypeFor = (event) => {
   return '기타'
 }
 
-const filteredEvents = computed(() => (events.value.length ? events.value : sampleEvents).filter((event) => {
+const filteredEvents = computed(() => allEvents.value.filter((event) => {
   const seasonMatch = selectedSeason.value === '전체' || event.season === selectedSeason.value
   const regionMatch = selectedRegion.value === '전체' || event.region === selectedRegion.value
   const districtMatch = selectedDistrict.value === '전체'
@@ -106,8 +111,8 @@ const filteredEvents = computed(() => (events.value.length ? events.value : samp
   const categoryMatch = selectedCategory.value === '전체' || event.category === selectedCategory.value
   const favoriteMatch = !favoriteOnly.value || favorites.value.has(event.id)
   const queryMatch = !normalizedQuery
-    || [event.title, event.category, event.district, event.address, ...event.tags]
-      .filter(Boolean).some((value) => value.toLowerCase().includes(normalizedQuery))
+    || [event.title, event.category, event.district, event.address, ...(event.tags || [])]
+      .filter(Boolean).some((value) => String(value).toLowerCase().includes(normalizedQuery))
 
   return seasonMatch && regionMatch && districtMatch && priceMatch && activityTypeMatch && categoryMatch && favoriteMatch && queryMatch
 }).sort((a, b) => {
@@ -125,20 +130,85 @@ const toggleFavorite = (id) => {
   localStorage.setItem('season-masil-favorites', JSON.stringify([...next]))
 }
 
+// 현재 위치로 지역을 자동 선택한다. 위치 확인은 몇 초씩 걸리므로,
+// - 그사이 사용자가 조건을 하나라도 바꿨으면 덮어쓰지 않고
+// - 데이터가 온 뒤에, 결과가 있는 범위까지만(시·군·구 → 지역 → 적용 안 함) 적용한다.
+let filtersTouched = false
+let locatedArea = null
+
+const markFiltersTouched = () => { filtersTouched = true }
+
+const applyLocatedArea = () => {
+  if (!locatedArea || loading.value) return
+  const { region, district } = locatedArea
+  locatedArea = null
+  if (filtersTouched) return
+
+  const hasEvents = (targetDistrict) => allEvents.value.some((event) => event.region === region
+    && (!targetDistrict || canonicalDistrictFor(event.region, event.district) === targetDistrict))
+  if (!hasEvents()) return
+  selectedRegion.value = region
+  selectedDistrict.value = hasEvents(district) ? district : '전체'
+}
+
 const setFromCurrentLocation = async () => {
   try {
     const area = await locateAdministrativeArea({ requestPermission: true })
     if (!area) return
-    selectedRegion.value = area.region
-    selectedDistrict.value = area.district
+    locatedArea = area
+    applyLocatedArea()
   } catch {
     // 권한 거부나 위치 확인 실패 시 수동 지역 선택을 그대로 유지합니다.
   }
 }
 
+watch(loading, applyLocatedArea)
+
 watch(selectedRegion, () => {
   if (!districts.value.includes(selectedDistrict.value)) selectedDistrict.value = '전체'
 })
+
+watch(selectedActivityType, () => {
+  if (!categories.value.includes(selectedCategory.value)) selectedCategory.value = '전체'
+})
+
+// 한글은 조합 중에 v-model 이 갱신되지 않아 마지막 글자가 검색에 빠진다. input 이벤트로 직접 받는다.
+const onQueryInput = (event) => {
+  query.value = event.target.value
+  markFiltersTouched()
+}
+
+const priceLabels = {
+  무료: '무료',
+  under5000: '5천 원 미만',
+  '5000to10000': '5천 원 ~ 1만 원',
+  '10000to20000': '1만 원 ~ 2만 원',
+  min20000: '2만 원 이상',
+}
+
+// 지금 걸려 있는 조건. 결과가 없을 때 무엇 때문인지 보여 주고 하나씩 지울 수 있게 한다.
+const activeFilters = computed(() => [
+  query.value.trim() && { label: `검색: ${query.value.trim()}`, clear: () => { query.value = '' } },
+  selectedSeason.value !== '전체' && { label: selectedSeason.value, clear: () => { selectedSeason.value = '전체' } },
+  selectedDistrict.value !== '전체' && { label: selectedDistrict.value, clear: () => { selectedDistrict.value = '전체' } },
+  selectedRegion.value !== '전체' && { label: selectedRegion.value, clear: () => { selectedRegion.value = '전체' } },
+  priceLimit.value !== '전체' && { label: priceLabels[priceLimit.value], clear: () => { priceLimit.value = '전체' } },
+  selectedActivityType.value !== '전체' && { label: selectedActivityType.value, clear: () => { selectedActivityType.value = '전체' } },
+  selectedCategory.value !== '전체' && { label: selectedCategory.value, clear: () => { selectedCategory.value = '전체' } },
+  favoriteOnly.value && { label: '저장한 곳만', clear: () => { favoriteOnly.value = false } },
+].filter(Boolean))
+
+const clearAllFilters = () => {
+  markFiltersTouched()
+  query.value = ''
+  selectedSeason.value = '전체'
+  selectedRegion.value = '전체'
+  selectedDistrict.value = '전체'
+  priceLimit.value = '전체'
+  selectedActivityType.value = '전체'
+  selectedCategory.value = '전체'
+  favoriteOnly.value = false
+}
 
 watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedActivityType, selectedCategory, sortMode, favoriteOnly, query], () => {
   visibleCount.value = 24
@@ -192,11 +262,11 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
 
         <label class="search-box">
           <span aria-hidden="true">⌕</span>
-          <input v-model="query" type="search" placeholder="행사, 시설, 지역을 검색하세요" />
+          <input :value="query" type="search" placeholder="행사, 시설, 지역을 검색하세요" @input="onQueryInput" />
         </label>
       </section>
 
-      <section class="filters" aria-label="검색 필터">
+      <section class="filters" aria-label="검색 필터" @change="markFiltersTouched" @click="markFiltersTouched">
         <div class="season-tabs">
           <button
             v-for="season in seasons"
@@ -209,7 +279,7 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
           </button>
         </div>
         <div class="select-filters">
-          <label>
+          <label data-guide="area">
             <span>지역</span>
             <select v-model="selectedRegion">
               <option>전체</option>
@@ -217,14 +287,14 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
               <option>경기</option>
             </select>
           </label>
-          <label>
+          <label data-guide="area">
             <span>시·군·구</span>
             <select v-model="selectedDistrict" :disabled="selectedRegion === '전체'">
               <option value="전체">{{ selectedRegion === '전체' ? '지역을 먼저 선택하세요' : '전체' }}</option>
               <option v-for="district in districts" :key="district">{{ district }}</option>
             </select>
           </label>
-          <label>
+          <label data-guide="refine">
             <span>가격</span>
             <select v-model="priceLimit">
               <option value="전체">전체</option>
@@ -235,19 +305,19 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
               <option value="min20000">2만 원 이상</option>
             </select>
           </label>
-          <label>
+          <label data-guide="refine">
             <span>활동 유형</span>
             <select v-model="selectedActivityType">
               <option v-for="activityType in activityTypes" :key="activityType">{{ activityType }}</option>
             </select>
           </label>
-          <label>
+          <label data-guide="refine">
             <span>분류</span>
             <select v-model="selectedCategory">
               <option v-for="category in categories" :key="category">{{ category }}</option>
             </select>
           </label>
-          <label>
+          <label data-guide="refine">
             <span>정렬</span>
             <select v-model="sortMode">
               <option value="date">가까운 일정</option>
@@ -265,7 +335,7 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
             <h2>지금 살펴볼 곳</h2>
           </div>
           <div class="result-actions">
-            <button type="button" :class="{ active: favoriteOnly }" @click="favoriteOnly = !favoriteOnly">
+            <button type="button" :class="{ active: favoriteOnly }" @click="favoriteOnly = !favoriteOnly; markFiltersTouched()">
               ♥ 저장 {{ favorites.size }}
             </button>
             <span>{{ loading ? '불러오는 중' : `${filteredEvents.length}개 결과` }}</span>
@@ -283,7 +353,18 @@ watch([selectedSeason, selectedRegion, selectedDistrict, priceLimit, selectedAct
             @open-detail="openEventDetail"
           />
         </div>
-        <p v-else class="empty-state">조건에 맞는 항목이 없습니다. 필터를 바꿔보세요.</p>
+        <div v-else class="empty-state">
+          <p>조건에 맞는 항목이 없습니다.</p>
+          <template v-if="activeFilters.length">
+            <p class="empty-hint">지금 걸린 조건입니다. 눌러서 하나씩 빼 보세요.</p>
+            <ul class="active-filters" aria-label="적용된 조건">
+              <li v-for="filter in activeFilters" :key="filter.label">
+                <button type="button" :aria-label="`${filter.label} 조건 빼기`" @click="filter.clear(); markFiltersTouched()">{{ filter.label }} ✕</button>
+              </li>
+            </ul>
+            <button class="clear-filters" type="button" @click="clearAllFilters">조건 모두 지우기</button>
+          </template>
+        </div>
         <p v-if="usingSamples && !loading" class="data-notice">
           공식 데이터 연결이 원활하지 않아 예시 항목을 표시하고 있습니다. 잠시 후 다시 시도해 주세요.
         </p>
